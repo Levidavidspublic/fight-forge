@@ -1,0 +1,114 @@
+.title {
+  margin: 0 0 var(--spacing-4);
+  font-family: var(--font-family-display);
+  font-size: 1.75rem;
+}
+.skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+.skeletonRow {
+  height: 3.5rem;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  color: var(--charcoal);
+}
+.block {
+  margin-bottom: var(--spacing-6);
+}
+.heading {
+  margin: 0 0 var(--spacing-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-ink);
+}
+.trend {
+  width: 100%;
+  height: 72px;
+  border-block-end: 1px solid var(--charcoal);
+}
+.trendGuide {
+  stroke: var(--hairline);
+  stroke-dasharray: 3 4;
+}
+.trendLine {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.moves,
+.runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.move {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--spacing-3);
+  align-items: baseline;
+  padding: var(--spacing-3) 0;
+  border-block-start: 1px solid var(--hairline);
+  color: var(--ink);
+  text-decoration: none;
+}
+.move:focus-visible {
+  outline: 2px solid var(--seal);
+}
+.moveName {
+  font-weight: 600;
+}
+.moveBest {
+  font-family: var(--font-family-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+.moveBest small {
+  font-family: var(--font-family-base);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--muted-ink);
+}
+.muted {
+  color: var(--muted-ink);
+  font-size: 0.8125rem;
+}
+.run {
+  border-block-start: 1px solid var(--hairline);
+}
+.summary {
+  display: grid;
+  grid-template-columns: 3.25rem 1fr;
+  gap: var(--spacing-3);
+  align-items: center;
+  padding: var(--spacing-3) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.summary::-webkit-details-marker {
+  display: none;
+}
+.summary:focus-visible {
+  outline: 2px solid var(--seal);
+}
+.runScore {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  font-size: 1.75rem;
+  text-align: center;
+}
+.runText {
+  display: flex;
+  flex-direction: column;
+}
+.detail {
+  padding: var(--spacing-2) 0 var(--spacing-6);
+}

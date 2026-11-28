@@ -1,0 +1,31 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.8125rem;
+}
+.option {
+  background: none;
+  border: none;
+  padding: var(--spacing-1) 0;
+  color: var(--muted-ink);
+  font: inherit;
+  cursor: pointer;
+  border-block-end: 1px solid transparent;
+}
+.option[aria-pressed="true"] {
+  color: var(--ink);
+  border-block-end-color: var(--ink);
+}
+.option:focus-visible {
+  outline: 2px solid var(--seal);
+  outline-offset: 2px;
+}
+.option:lang(he) {
+  font-family: "IBM Plex Sans Hebrew", var(--font-family-base);
+}
+.divider {
+  width: 1px;
+  height: 0.9rem;
+  background: var(--hairline);
+}

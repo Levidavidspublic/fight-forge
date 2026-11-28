@@ -1,0 +1,29 @@
+.title {
+  margin: 0 0 var(--spacing-4);
+  font-family: var(--font-family-display);
+  font-size: 1.75rem;
+}
+.list {
+  margin: 0 0 var(--spacing-6);
+}
+.row {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) 0;
+  border-block-start: 1px solid var(--hairline);
+}
+.row dt {
+  color: var(--muted-ink);
+  font-size: 0.875rem;
+}
+.row dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.muted {
+  color: var(--muted-ink);
+  font-size: 0.875rem;
+}

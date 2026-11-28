@@ -1,0 +1,100 @@
+@import url("https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&family=Frank+Ruhl+Libre:wght@500;700&display=swap");
+
+:root {
+  /* Overlay layers */
+  --z-overlay: 400;
+
+  --z-spotlight: 1000; /* Tutorial spotlights/guided help */
+
+  /* System layers */
+  --z-critical: 2000; /* Critical system notifications */
+
+  /* spacing */
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+}
+
+:root {
+  /* Edo tokens */
+  --ink: #1a1714;
+  --charcoal: #3a3632;
+  --muted-ink: #5e574f;
+  --washi: #f5f0e6;
+  --paper: #e4ddd0;
+  --seal: #b3262d;
+  --seal-hover: #8e1c22;
+
+  --background: var(--washi);
+  --foreground: var(--ink);
+  --surface: var(--paper);
+  --surface-foreground: var(--ink);
+  --sidebar: var(--washi);
+  --sidebar-foreground: var(--ink);
+  --card: var(--washi);
+  --card-foreground: var(--ink);
+  --popup: var(--washi);
+  --popup-foreground: var(--ink);
+
+  --primary: var(--seal);
+  --primary-foreground: var(--washi);
+  --secondary: var(--ink);
+  --secondary-foreground: var(--washi);
+  --accent: var(--paper);
+  --accent-foreground: var(--ink);
+  --muted: var(--paper);
+  --muted-foreground: var(--muted-ink);
+
+  --success: #2f5d3a;
+  --success-foreground: var(--washi);
+  --error: var(--seal);
+  --error-foreground: var(--washi);
+  --warning: #7a5410;
+  --warning-foreground: var(--washi);
+  --info: var(--charcoal);
+  --info-foreground: var(--washi);
+  --info-hover: var(--ink);
+  --info-active: var(--ink);
+
+  --border: var(--charcoal);
+  --hairline: color-mix(in srgb, var(--charcoal) 55%, transparent);
+
+  --font-family-base: "IBM Plex Sans", "IBM Plex Sans Hebrew", system-ui, sans-serif;
+  --font-family-display: "Shippori Mincho", "Frank Ruhl Libre", serif;
+  --font-family-hebrew-display: "Frank Ruhl Libre", "Shippori Mincho", serif;
+  --font-family-monospace: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-family-cursive: "Shippori Mincho", serif;
+
+  --shadow: none;
+  --shadow-md: 0 1px 0 var(--charcoal);
+  --shadow-lg: 0 1px 0 var(--charcoal), 0 8px 24px -12px rgb(26 23 20 / 0.35);
+  --shadow-focus: 0 0 0 2px var(--washi), 0 0 0 4px var(--seal);
+
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-full: 9999px;
+
+  --ease-brush: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animation-duration-fast: 160ms;
+  --animation-duration-normal: 280ms;
+  --animation-duration-slow: 400ms;
+
+  --chart-color-1: var(--ink);
+  --chart-color-2: var(--seal);
+  --chart-color-3: var(--charcoal);
+  --chart-color-4: var(--muted-ink);
+  --chart-color-5: #a39a8c;
+
+  --paper-texture: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.09  0 0 0 0 0.08  0 0 0 0.9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/></svg>");
+}
+
+.dark {
+}

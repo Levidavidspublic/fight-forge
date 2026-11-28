@@ -1,0 +1,20 @@
+.glyph {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ground {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+.body {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.body circle {
+  fill: var(--ink);
+  stroke: none;
+}
