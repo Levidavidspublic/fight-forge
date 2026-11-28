@@ -1,0 +1,9 @@
+# Fight Forge architecture (RUN 5, 2026-11-26)
+- Auth: Floot email/password (users, sessions). helpers/requireUser returns user or 401.
+- Tables: reference_poses (user_id, technique_key, pose jsonb; one per move), attempts (score + balance/timing/extension/guard, weakest, segments).
+- Moves library: helpers/techniqueLibrary (15 built-in, striking/grappling, EN/HE). No syllabus, no belts.
+- Pose: helpers/readMovement (MediaPipe from jsdelivr CDN, on device) -> helpers/corePose (Form Coach compare) -> helpers/techniqueScore (breakdown; weights EXTRAPOLATED). Videos never leave the device; only landmarks/scores saved.
+- i18n: helpers/i18n + helpers/ffStrings, document dir set to rtl for Hebrew.
+- Pages: / (library), /technique/:key (reference + rep + result), /history, /account, /login, /register. Layout [AppShell, UserRoute].
+- Examples (dev only): pages/*.__example.tsx, components/ScoreCard.example.tsx.
+- Never: Floot AI, payments, publishing (Amit publishes after pricing).

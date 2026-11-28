@@ -1,0 +1,81 @@
+.shell {
+  min-height: 100dvh;
+  background-color: var(--washi);
+  background-image: var(--paper-texture);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-family-base);
+}
+.header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+  background: color-mix(in srgb, var(--washi) 94%, transparent);
+  border-block-end: 1px solid var(--hairline);
+  backdrop-filter: blur(6px);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+.brandName {
+  font-family: var(--font-family-display);
+  font-weight: 600;
+  font-size: 1.125rem;
+  letter-spacing: 0.01em;
+}
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: var(--spacing-6) var(--spacing-4) calc(var(--spacing-20) + env(safe-area-inset-bottom));
+}
+.tabbar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--washi);
+  border-block-start: 1px solid var(--charcoal);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--spacing-2) 0 var(--spacing-3);
+  font-size: 0.75rem;
+  color: var(--muted-ink);
+  text-decoration: none;
+}
+.tab:focus-visible {
+  outline: 2px solid var(--seal);
+  outline-offset: -4px;
+}
+.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+.active::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 12px);
+  width: 24px;
+  height: 2px;
+  background: var(--ink);
+}

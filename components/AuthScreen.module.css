@@ -1,0 +1,66 @@
+.screen {
+  min-height: 100dvh;
+  background-color: var(--washi);
+  background-image: var(--paper-texture);
+  color: var(--ink);
+  font-family: var(--font-family-base);
+  padding: var(--spacing-4);
+}
+.top {
+  display: flex;
+  justify-content: flex-end;
+}
+.column {
+  max-width: 420px;
+  margin: var(--spacing-8) auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-2);
+}
+.emblem {
+  color: var(--ink);
+}
+.app {
+  margin: var(--spacing-2) 0 0;
+  font-family: var(--font-family-display);
+  font-size: 2.25rem;
+  font-weight: 800;
+}
+.tagline {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 1.125rem;
+}
+.sub {
+  margin: 0 0 var(--spacing-6);
+  color: var(--muted-ink);
+  font-size: 0.9375rem;
+  max-width: 34ch;
+}
+.card {
+  width: 100%;
+  text-align: start;
+  padding: var(--spacing-6) 0 0;
+  border-block-start: 1px solid var(--charcoal);
+}
+.title {
+  margin: 0 0 var(--spacing-4);
+  font-family: var(--font-family-display);
+  font-size: 1.375rem;
+}
+.footer {
+  margin-top: var(--spacing-4);
+  font-size: 0.9375rem;
+}
+.footer a {
+  color: var(--ink);
+  text-decoration-color: var(--seal);
+  text-underline-offset: 4px;
+}
+.note {
+  margin-top: var(--spacing-8);
+  font-size: 0.75rem;
+  color: var(--muted-ink);
+}

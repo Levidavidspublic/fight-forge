@@ -1,0 +1,41 @@
+.capture {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+}
+.actions > * {
+  flex: 1 1 10rem;
+}
+.hiddenInput {
+  display: none;
+}
+.camera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+.video {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 60vh;
+  object-fit: cover;
+  background: var(--ink);
+  border: 1px solid var(--charcoal);
+  border-radius: var(--radius);
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--washi);
+}
+.error {
+  margin: 0;
+  color: var(--seal);
+  font-size: 0.875rem;
+}
