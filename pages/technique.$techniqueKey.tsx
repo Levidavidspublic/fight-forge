@@ -147,7 +147,7 @@ export default function TechniquePage() {
         ) : null}
         {showCapture ? (
           reference.isPending && !reference.data ? <Skeleton className={styles.statusSkeleton} /> : (
-            <ClipCapture onClip={takeReference} disabled={busy} primary={!hasReference} />
+            <ClipCapture onClip={takeReference} disabled={busy || reference.isError} primary={!hasReference} />
           )
         ) : (
           <Button variant="ghost" size="sm" onClick={() => setReplacing(true)} disabled={busy}>
