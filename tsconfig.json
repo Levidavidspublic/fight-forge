@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["jasmine", "node"],
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "useDefineForClassFields": true
+  },
+  "include": [
+    "src",
+    "lib",
+    "components",
+    "helpers",
+    "pages",
+    "endpoints",
+    "insforge",
+    "test",
+    "vite-env.d.ts",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["**/*.example.tsx", "**/*.__example.tsx", "_to_delete", "_backup", "node_modules"]
+}

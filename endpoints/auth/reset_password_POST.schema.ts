@@ -1,5 +1,5 @@
 import { z } from "zod";
-import superjson from "superjson";
+import { resetPassword } from "../../lib/insforge";
 
 export const schema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -11,24 +11,9 @@ export type OutputType = { ok: true };
 
 export const postResetPassword = async (
   body: z.infer<typeof schema>,
-  init?: RequestInit
+  init?: RequestInit,
 ): Promise<OutputType> => {
+  void init;
   const validatedInput = schema.parse(body);
-  const result = await fetch(`/_api/auth/reset_password`, {
-    method: "POST",
-    body: superjson.stringify(validatedInput),
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-    credentials: "include",
-  });
-
-  if (!result.ok) {
-    const errorData = superjson.parse<{ message: string }>(await result.text());
-    throw new Error(errorData.message || "Could not reset the password");
-  }
-
-  return superjson.parse<OutputType>(await result.text());
+  return resetPassword(validatedInput);
 };

@@ -1,6 +1,6 @@
 # Fight Forge architecture (RUN 5, 2026-11-26)
-- Auth: Floot email/password (users, sessions). helpers/requireUser returns user or 401.
-- Tables: reference_poses (user_id, technique_key, pose jsonb; one per move), attempts (score + balance/timing/extension/guard, weakest, segments).
+- Auth: InsForge email/password through lib/insforge.ts. Floot users, sessions, user_passwords, login_attempts, and password_reset_codes are not in the new schema (archived under _to_delete/).
+- Tables: reference_poses (user_id uuid, technique_key, pose jsonb; one per move), attempts (score + balance/timing/extension/guard, weakest, segments). Attempts are visible only to their owner. Signed-in users can read reference poses.
 - Moves library: helpers/techniqueLibrary (15 built-in, striking/grappling, EN/HE). No syllabus, no belts.
 - Pose: helpers/readMovement (MediaPipe from jsdelivr CDN, on device) -> helpers/corePose (Form Coach compare) -> helpers/techniqueScore (breakdown; weights EXTRAPOLATED). Videos never leave the device; only landmarks/scores saved.
 - i18n: helpers/i18n + helpers/ffStrings, document dir set to rtl for Hebrew.

@@ -1,7 +1,6 @@
 import { z } from "zod";
-import superjson from "superjson";
+import { logout } from "../../lib/insforge";
 
-// No input required for logout
 export const schema = z.object({});
 
 export type OutputType =
@@ -16,16 +15,9 @@ export type OutputType =
 
 export const postLogout = async (
   body: z.infer<typeof schema> = {},
-  init?: RequestInit
+  init?: RequestInit,
 ): Promise<OutputType> => {
-  const result = await fetch(`/_api/auth/logout`, {
-    method: "POST",
-    body: superjson.stringify(body),
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
-  return superjson.parse<OutputType>(await result.text());
+  void body;
+  void init;
+  return logout();
 };
