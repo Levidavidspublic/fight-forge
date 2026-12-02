@@ -12,6 +12,17 @@ export type OutputType = {
   user: User;
 };
 
+/** A failed register call: the server's message plus the HTTP status it came with. */
+export class RegisterRequestError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "RegisterRequestError";
+    this.status = status;
+  }
+}
+
 export const postRegister = async (
   body: z.infer<typeof schema>,
   init?: RequestInit
@@ -30,7 +41,10 @@ export const postRegister = async (
 
   if (!result.ok) {
     const errorData = superjson.parse<{ message: string }>(await result.text());
-    throw new Error(errorData.message || "Registration failed");
+    throw new RegisterRequestError(
+      errorData.message || "Registration failed",
+      result.status
+    );
   }
 
   return superjson.parse<OutputType>(await result.text());
