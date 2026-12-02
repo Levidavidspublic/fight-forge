@@ -106,6 +106,61 @@ describe("Register form", () => {
     expect(await screen.findByText("This email is already registered. Please try logging in instead.")).toBeTruthy();
   });
 
+  it("matches the duplicate message on the normalized text (case and spaces), still requiring 409", async () => {
+    mount(<PasswordRegisterForm />, {
+      "POST /_api/auth/register_with_password": () => jsonResponse({ message: "  Email Already In Use " }, 409),
+    });
+    spyOn(console, "error");
+    fill();
+    expect(await screen.findByText("This email is already registered. Please try logging in instead.")).toBeTruthy();
+  });
+
+  const genericFailure = "Registration failed. Please try again.";
+  const emailTaken = "This email is already registered. Please try logging in instead.";
+
+  it("shows a fixed message, never the raw server text, for an unexpected server error", async () => {
+    mount(<PasswordRegisterForm />, {
+      "POST /_api/auth/register_with_password": () => jsonResponse({ message: 'duplicate key value violates unique constraint "users_pkey"' }, 500),
+    });
+    spyOn(console, "error");
+    fill();
+    expect(await screen.findByText(genericFailure)).toBeTruthy();
+    expect(screen.queryByText(/duplicate key/)).toBeNull();
+    expect(screen.queryByText("home screen")).toBeNull();
+  });
+
+  it("shows the fixed message when a 400 carries text that merely mentions the email or a name", async () => {
+    mount(<PasswordRegisterForm />, {
+      "POST /_api/auth/register_with_password": () => jsonResponse({ message: "column display_name: email already in use by index" }, 400),
+    });
+    spyOn(console, "error");
+    fill();
+    expect(await screen.findByText(genericFailure)).toBeTruthy();
+    expect(screen.queryByText(emailTaken)).toBeNull();
+    expect(screen.queryByText(/column display_name/)).toBeNull();
+  });
+
+  it("does not claim the email is taken unless the server answered 409 with exactly that message", async () => {
+    const { unmount } = mount(<PasswordRegisterForm />, {
+      "POST /_api/auth/register_with_password": () => jsonResponse({ message: "email already in use" }, 400),
+    });
+    spyOn(console, "error");
+    fill();
+    expect(await screen.findByText(genericFailure)).toBeTruthy();
+    expect(screen.queryByText(emailTaken)).toBeNull();
+    unmount();
+  });
+
+  it("shows the fixed message when the server answers with something that is not JSON", async () => {
+    mount(<PasswordRegisterForm />, {
+      "POST /_api/auth/register_with_password": () => new Response("<html>Bad gateway</html>", { status: 502 }),
+    });
+    spyOn(console, "error");
+    fill();
+    expect(await screen.findByText(genericFailure)).toBeTruthy();
+    expect(screen.queryByText(/Bad gateway/)).toBeNull();
+  });
+
   it("does not call the server for a short password", async () => {
     const { spy } = mount(<PasswordRegisterForm />, {});
     fill({ password: "short" });

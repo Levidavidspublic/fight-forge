@@ -37,22 +37,57 @@ export async function readBody<T = Record<string, unknown>>(response: Response):
 
 export type StubCall = { op: "select" | "insert" | "delete" | "update"; table: string; method: string; args: unknown[] };
 
-/** Chainable stand-in: every builder method returns itself; execute* resolve the rows. */
-function queryStub(rows: unknown[], failure: unknown, record: (method: string, args: unknown[]) => void) {
+/**
+ * The rows a table answers with. A plain array is returned for every query. A function
+ * is given the arguments of every `where` call made so far on that query
+ * (e.g. [["sessions.id", "=", "abc"]]) and returns the rows, so a spec can prove the
+ * code really filtered by the value it should have.
+ */
+export type StubRows = unknown[] | ((wheres: unknown[][]) => unknown[]);
+
+/**
+ * Chainable stand-in: every builder method returns itself; execute* resolve the rows.
+ * `onConflict(callback)` runs the callback against a recorder, so the conflict target
+ * and the update set are visible as the calls "onConflict.columns" and
+ * "onConflict.doUpdateSet" (see callArgs).
+ */
+function queryStub(rows: StubRows, failure: unknown, record: (method: string, args: unknown[]) => void) {
+  const wheres: unknown[][] = [];
+  const resolveRows = () => (typeof rows === "function" ? rows(wheres) : rows);
   const stub: unknown = new Proxy(function () {}, {
     get(_target, prop) {
       if (prop === "then") return undefined;
-      if (prop === "execute") return async () => (failure ? Promise.reject(failure) : rows);
-      if (prop === "executeTakeFirst") return async () => (failure ? Promise.reject(failure) : rows[0]);
+      if (prop === "execute") return async () => (failure ? Promise.reject(failure) : resolveRows());
+      if (prop === "executeTakeFirst") return async () => (failure ? Promise.reject(failure) : resolveRows()[0]);
       if (prop === "executeTakeFirstOrThrow") {
         return async () => {
           if (failure) throw failure;
-          if (rows.length === 0) throw new Error("no result");
-          return rows[0];
+          const found = resolveRows();
+          if (found.length === 0) throw new Error("no result");
+          return found[0];
+        };
+      }
+      if (prop === "onConflict") {
+        return (...args: unknown[]) => {
+          record("onConflict", args);
+          if (typeof args[0] === "function") {
+            const conflict: unknown = new Proxy(
+              {},
+              {
+                get: (_t, method) => (...conflictArgs: unknown[]) => {
+                  record(`onConflict.${String(method)}`, conflictArgs);
+                  return conflict;
+                },
+              },
+            );
+            (args[0] as (oc: unknown) => unknown)(conflict);
+          }
+          return stub;
         };
       }
       return (...args: unknown[]) => {
         record(String(prop), args);
+        if (prop === "where" || prop === "whereRef") wheres.push(args);
         return stub;
       };
     },
@@ -61,7 +96,7 @@ function queryStub(rows: unknown[], failure: unknown, record: (method: string, a
 }
 
 export type DbStubConfig = {
-  select?: Record<string, unknown[]>;
+  select?: Record<string, StubRows>;
   insert?: Record<string, unknown[]>;
   delete?: Record<string, unknown[]>;
   update?: Record<string, unknown[]>;
@@ -74,7 +109,7 @@ export type DbStubConfig = {
 /** Functions to hand to spyOn(db, ...).and.callFake(...). `calls` records every builder call. */
 export function dbStubs(config: DbStubConfig = {}) {
   const calls: StubCall[] = [];
-  const make = (op: StubCall["op"], rows: Record<string, unknown[]> = {}) => (table: string) => {
+  const make = (op: StubCall["op"], rows: Record<string, StubRows> = {}) => (table: string) => {
     calls.push({ op, table, method: op, args: [table] });
     return queryStub(rows[table] ?? [], config.failures?.[table], (method, args) => calls.push({ op, table, method, args }));
   };

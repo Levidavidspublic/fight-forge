@@ -1,4 +1,4 @@
-import "./testEnv";
+import { useTestEnv } from "./testEnv";
 import { createHash } from "crypto";
 import { compare } from "bcryptjs";
 import { sendEmail } from "@floot/email";
@@ -25,6 +25,7 @@ const message = async (response: Response) => (await readBody<{ message: string 
 const throwawayPassword = "Throwaway-pass-1";
 
 describe("POST /auth/register_with_password", () => {
+  useTestEnv();
   const body = { email: "New@Example.COM", password: throwawayPassword, displayName: "New Fighter" };
 
   it("creates the account, a hashed password and a session cookie", async () => {
@@ -90,6 +91,8 @@ describe("POST /auth/register_with_password", () => {
 });
 
 describe("POST /auth/login_with_password", () => {
+  useTestEnv();
+
   it("answers 400 for a malformed email and never reaches the database", async () => {
     const stubs = stubDb();
     const response = await login(apiPost("/auth/login_with_password", { email: "nobody", password: "x" }));
@@ -106,6 +109,15 @@ describe("POST /auth/login_with_password", () => {
 });
 
 describe("GET /auth/session", () => {
+  useTestEnv();
+
+  // The sessions table only answers when the query filtered on exactly this session id.
+  const SESSION_ID = "session-id-from-the-cookie";
+  const sessionFor = (id: string) => (wheres: unknown[][]) =>
+    wheres.some(([column, operator, value]) => column === "sessions.id" && operator === "=" && value === id)
+      ? [sessionUserRow({ sessionId: id })]
+      : [];
+
   it("answers 401 without a cookie", async () => {
     stubDb();
     const response = await session(apiGet("/auth/session"));
@@ -115,12 +127,25 @@ describe("GET /auth/session", () => {
 
   it("answers 401 when the session was revoked in the database", async () => {
     stubDb({ select: { sessions: [] } });
-    expect((await session(apiGet("/auth/session", await sessionCookie()))).status).toBe(401);
+    expect((await session(apiGet("/auth/session", await sessionCookie(SESSION_ID)))).status).toBe(401);
+  });
+
+  it("looks the session up by the id in the cookie, and by nothing else", async () => {
+    const stubs = stubDb({ select: { sessions: sessionFor(SESSION_ID) } });
+    const response = await session(apiGet("/auth/session", await sessionCookie(SESSION_ID)));
+    expect(response.status).toBe(200);
+    expect(callArgs(stubs.calls, "select", "sessions", "where")).toContain(["sessions.id", "=", SESSION_ID]);
+  });
+
+  it("answers 401 for a signed cookie whose session id is not the stored one", async () => {
+    // The table holds a row for SESSION_ID only; a different id must not find it.
+    stubDb({ select: { sessions: sessionFor(SESSION_ID) } });
+    expect((await session(apiGet("/auth/session", await sessionCookie("some-other-session")))).status).toBe(401);
   });
 
   it("returns the signed-in user (and nothing private) and refreshes the cookie", async () => {
-    stubDb({ select: { sessions: [sessionUserRow()] } });
-    const response = await session(apiGet("/auth/session", await sessionCookie()));
+    stubDb({ select: { sessions: sessionFor(SESSION_ID) } });
+    const response = await session(apiGet("/auth/session", await sessionCookie(SESSION_ID)));
     expect(response.status).toBe(200);
     const result = await readBody<{ user: Record<string, unknown> }>(response);
     expect(result.user).toEqual({ id: 7, email: "fighter@example.com", displayName: "Test Fighter", avatarUrl: null, role: "user" });
@@ -129,6 +154,8 @@ describe("GET /auth/session", () => {
 });
 
 describe("POST /auth/logout", () => {
+  useTestEnv();
+
   it("answers 401 without a session", async () => {
     stubDb();
     expect((await logout(apiPost("/auth/logout", {}))).status).toBe(401);
@@ -144,7 +171,16 @@ describe("POST /auth/logout", () => {
 });
 
 describe("POST /auth/request_password_reset", () => {
+  useTestEnv();
   const sha = (userId: number, code: string) => createHash("sha256").update(`${userId}:${code}`).digest("hex");
+
+  // sendEmail is a spy owned by the test runtime. Start every spec from a clean one:
+  // no recorded calls and a fresh behaviour that answers "sent".
+  beforeEach(() => {
+    const emailSpy = sendEmail as jasmine.Spy;
+    emailSpy.calls.reset();
+    emailSpy.and.resolveTo({ ok: true, messageId: "default" });
+  });
 
   it("answers 400 for a malformed email", async () => {
     stubDb();
@@ -185,6 +221,7 @@ describe("POST /auth/request_password_reset", () => {
 });
 
 describe("POST /auth/reset_password", () => {
+  useTestEnv();
   const sha = (userId: number, code: string) => createHash("sha256").update(`${userId}:${code}`).digest("hex");
   const input = { email: "fighter@example.com", code: "12345678", newPassword: "Brand-new-pass-1" };
   const wrongOrExpired = "That code is wrong or has expired. Request a new one.";

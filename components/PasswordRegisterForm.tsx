@@ -19,7 +19,12 @@ import { useI18n } from "../helpers/i18n";
 import {
   schema,
   postRegister,
+  RegisterRequestError,
 } from "../endpoints/auth/register_with_password_POST.schema";
+
+const EMAIL_TAKEN_MESSAGE =
+  "This email is already registered. Please try logging in instead.";
+const GENERIC_FAILURE_MESSAGE = "Registration failed. Please try again.";
 
 export type RegisterFormData = z.infer<typeof schema>;
 
@@ -59,27 +64,19 @@ export const PasswordRegisterForm: React.FC<PasswordRegisterFormProps> = ({
     } catch (err) {
       console.error("Registration error:", err);
 
-      if (err instanceof Error) {
-        const errorMessage = err.message;
-
-        // The server answers "email already in use" (lowercase), so compare ignoring case.
-        if (errorMessage.toLowerCase().includes("email already in use")) {
-          setError(
-            "This email is already registered. Please try logging in instead."
-          );
-        } else if (errorMessage.toLowerCase().includes("display name")) {
-          setError("Please provide a valid display name that isn't empty.");
-        } else if (
-          errorMessage.includes("display") ||
-          errorMessage.includes("name")
-        ) {
-          setError("Please check your display name: " + errorMessage);
-        } else {
-          setError(errorMessage || "Registration failed. Please try again.");
-        }
+      // Only the server's duplicate-account answer (HTTP 409, message exactly
+      // "email already in use" once trimmed and lowercased) gets its own text.
+      // Every other failure shows one fixed message: raw server text (database
+      // errors, parse errors) never reaches the screen. Field problems are
+      // already shown next to their fields by the form's own validation.
+      if (
+        err instanceof RegisterRequestError &&
+        err.status === 409 &&
+        err.message.trim().toLowerCase() === "email already in use"
+      ) {
+        setError(EMAIL_TAKEN_MESSAGE);
       } else {
-        console.log("Unknown error type:", err);
-        setError("Registration failed. Please try again.");
+        setError(GENERIC_FAILURE_MESSAGE);
       }
     } finally {
       setIsLoading(false);

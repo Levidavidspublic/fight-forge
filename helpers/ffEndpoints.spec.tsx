@@ -1,4 +1,4 @@
-import "./testEnv";
+import { useTestEnv } from "./testEnv";
 import { db } from "./db";
 import { handle as postAttempt } from "../endpoints/ff/attempt_POST";
 import { handle as getAttempts } from "../endpoints/ff/attempts_GET";
@@ -28,6 +28,7 @@ const goodAttempt = {
 const goodPose = buildPose((t) => poseFrame(t * 0.2, 0, 0.3));
 
 describe("Fight Forge endpoints require a signed-in competitor", () => {
+  useTestEnv();
   const cases: [string, () => Request, (request: Request) => Promise<Response>][] = [
     ["GET attempts", () => apiGet("/ff/attempts"), getAttempts],
     ["GET references", () => apiGet("/ff/references"), getReferences],
@@ -68,6 +69,8 @@ describe("Fight Forge endpoints require a signed-in competitor", () => {
 });
 
 describe("POST /ff/attempt (save a scored run)", () => {
+  useTestEnv();
+
   it("saves a run for the signed-in user with the move's discipline", async () => {
     const stubs = stubDb({ insert: { attempts: [{ id: 42 }] } });
     const response = await postAttempt(apiPost("/ff/attempt", goodAttempt, await sessionCookie()));
@@ -136,6 +139,8 @@ describe("POST /ff/attempt (save a scored run)", () => {
 });
 
 describe("GET /ff/attempts (history)", () => {
+  useTestEnv();
+
   it("returns only this user's runs, newest first, capped at 200", async () => {
     const rows = [{ id: 2, techniqueKey: "jab", score: 80 }, { id: 1, techniqueKey: "cross", score: 70 }];
     const stubs = stubDb({ select: { attempts: rows } });
@@ -162,6 +167,8 @@ describe("GET /ff/attempts (history)", () => {
 });
 
 describe("references (the saved reference pose per move)", () => {
+  useTestEnv();
+
   it("GET references lists only this user's move keys", async () => {
     const stubs = stubDb({ select: { referencePoses: [{ techniqueKey: "jab" }, { techniqueKey: "sprawl" }] } });
     const response = await getReferences(apiGet("/ff/references", await sessionCookie()));
@@ -209,8 +216,13 @@ describe("references (the saved reference pose per move)", () => {
     expect(values["userId"]).toBe(7);
     expect(values["techniqueKey"]).toBe("jab");
     expect(values["pose"]).toEqual(goodPose);
-    // Saving again replaces the earlier reference instead of failing or duplicating.
+    // Saving again replaces the earlier reference instead of failing or duplicating:
+    // the stub runs the onConflict callback, so the real conflict target and update are checked.
     expect(callArgs(stubs.calls, "insert", "referencePoses", "onConflict").length).toBe(1);
+    expect(callArgs(stubs.calls, "insert", "referencePoses", "onConflict.columns")).toEqual([[["userId", "techniqueKey"]]]);
+    const updates = callArgs(stubs.calls, "insert", "referencePoses", "onConflict.doUpdateSet");
+    expect(updates.length).toBe(1);
+    expect(updates[0]).toEqual([{ pose: goodPose, createdAt: jasmine.any(Date) }]);
   });
 
   it("POST reference rejects an unknown move with 400", async () => {
