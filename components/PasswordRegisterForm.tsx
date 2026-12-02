@@ -62,7 +62,8 @@ export const PasswordRegisterForm: React.FC<PasswordRegisterFormProps> = ({
       if (err instanceof Error) {
         const errorMessage = err.message;
 
-        if (errorMessage.includes("Email already in use")) {
+        // The server answers "email already in use" (lowercase), so compare ignoring case.
+        if (errorMessage.toLowerCase().includes("email already in use")) {
           setError(
             "This email is already registered. Please try logging in instead."
           );
