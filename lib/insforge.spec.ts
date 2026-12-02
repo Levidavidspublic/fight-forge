@@ -5,6 +5,8 @@ import {
   listReferenceKeys,
   loginWithPassword,
   logout,
+  clearLoginLockouts,
+  setLoginLockoutClock,
   readReference,
   readSession,
   registerWithPassword,
@@ -95,6 +97,8 @@ function install(options: {
 describe("insforge data module", () => {
   afterEach(() => {
     setFightForgeBackend(null);
+    setLoginLockoutClock(null);
+    clearLoginLockouts();
   });
 
   it("signs in with email and password and maps the InsForge user", async () => {
@@ -119,6 +123,81 @@ describe("insforge data module", () => {
     await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
       "Invalid email or password",
     );
+  });
+
+  it("locks an address for 15 minutes after five bad passwords and does not ask InsForge again", async () => {
+    const start = Date.parse("2026-12-02T12:00:00.000Z");
+    let now = start;
+    setLoginLockoutClock(() => now);
+    install({ signInError: { statusCode: 401, message: "nope" } });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await expect(loginWithPassword({ email: "Ada@Example.com", password: "wrong" })).rejects.toThrow(
+        "Invalid email or password",
+      );
+    }
+    const { auth } = install({ signInError: { statusCode: 401, message: "nope" } });
+    await expect(loginWithPassword({ email: " ada@example.com ", password: "wrong" })).rejects.toThrow(
+      "Too many failed login attempts. Account locked for 15 more minutes.",
+    );
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    now = start + 14 * 60 * 1000;
+    await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
+      "Too many failed login attempts. Account locked for 1 more minutes.",
+    );
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    now = start + 15 * 60 * 1000;
+    await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
+      "Invalid email or password",
+    );
+    expect(auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the login lockout after a successful sign-in", async () => {
+    setLoginLockoutClock(() => Date.parse("2026-12-02T12:00:00.000Z"));
+    install({ signInError: { statusCode: 401, message: "nope" } });
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
+        "Invalid email or password",
+      );
+    }
+    install({});
+    await loginWithPassword({ email: "ada@example.com", password: "secret-pass" });
+    install({ signInError: { statusCode: 401, message: "nope" } });
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
+        "Invalid email or password",
+      );
+    }
+  });
+
+  it("clears the login lockout after a password reset", async () => {
+    setLoginLockoutClock(() => Date.parse("2026-12-02T12:00:00.000Z"));
+    install({ signInError: { statusCode: 401, message: "nope" } });
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
+        "Invalid email or password",
+      );
+    }
+    await resetPassword({ email: "Ada@Example.com", code: "12345678", newPassword: "new-secret" });
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
+        "Invalid email or password",
+      );
+    }
+  });
+
+  it("does not count an InsForge outage toward the login lockout", async () => {
+    install({ signInError: { statusCode: 500, message: "down" } });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
+        "Authentication failed",
+      );
+    }
+    const { auth } = install({ signInError: { statusCode: 401, message: "nope" } });
+    await expect(loginWithPassword({ email: "ada@example.com", password: "wrong" })).rejects.toThrow(
+      "Invalid email or password",
+    );
+    expect(auth.signInWithPassword).toHaveBeenCalledTimes(1);
   });
 
   it("registers and signs in when InsForge returns a session", async () => {

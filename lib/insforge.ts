@@ -68,6 +68,96 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+// Same rule as the archived Floot login: five bad passwords inside 15 minutes
+// lock that address for 15 minutes. A blocked try is not recorded, so the
+// lock does not grow. The old login_attempts table is not recreated. This
+// counter stays on the device, because a shared counter would need a server
+// secret and this branch does not create an InsForge project.
+const LOGIN_LOCKOUT = {
+  maxFailedAttempts: 5,
+  windowMs: 15 * 60 * 1000,
+} as const;
+
+const FAILURE_KEY_PREFIX = "ff.login-failures.v1:";
+
+const memoryFailures = new Map<string, number[]>();
+let loginClock: () => number = () => Date.now();
+
+export function setLoginLockoutClock(clock: (() => number) | null): void {
+  loginClock = clock ?? (() => Date.now());
+}
+
+export function clearLoginLockouts(): void {
+  memoryFailures.clear();
+  try {
+    const storage = globalThis.localStorage;
+    const keys: string[] = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (key?.startsWith(FAILURE_KEY_PREFIX)) keys.push(key);
+    }
+    for (const key of keys) storage.removeItem(key);
+  } catch {
+    // Storage can be unavailable. The memory copy is already clear.
+  }
+}
+
+function failureKey(email: string): string {
+  return `${FAILURE_KEY_PREFIX}${email}`;
+}
+
+function readFailures(email: string): number[] {
+  const key = failureKey(email);
+  const cached = memoryFailures.get(key);
+  if (cached) return cached;
+  try {
+    const raw = globalThis.localStorage.getItem(key);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(parsed) && parsed.every((item) => typeof item === "number")) {
+      memoryFailures.set(key, parsed);
+      return parsed;
+    }
+  } catch {
+    // Fall through to an empty list.
+  }
+  return [];
+}
+
+function writeFailures(email: string, attempts: number[]): void {
+  const key = failureKey(email);
+  const now = loginClock();
+  const kept = attempts.filter((at) => at >= now - LOGIN_LOCKOUT.windowMs);
+  if (kept.length === 0) memoryFailures.delete(key);
+  else memoryFailures.set(key, kept);
+  try {
+    if (kept.length === 0) globalThis.localStorage.removeItem(key);
+    else globalThis.localStorage.setItem(key, JSON.stringify(kept));
+  } catch {
+    // The memory copy still enforces the lockout for this page.
+  }
+}
+
+function lockoutError(email: string): Error | null {
+  const now = loginClock();
+  const recent = readFailures(email).filter((at) => at >= now - LOGIN_LOCKOUT.windowMs);
+  if (recent.length < LOGIN_LOCKOUT.maxFailedAttempts) return null;
+  const last = Math.max(...recent);
+  const ends = last + LOGIN_LOCKOUT.windowMs;
+  if (now >= ends) return null;
+  const remainingMinutes = Math.ceil((ends - now) / 60_000);
+  return new Error(
+    `Too many failed login attempts. Account locked for ${remainingMinutes} more minutes.`,
+  );
+}
+
+function recordLoginFailure(email: string): void {
+  writeFailures(email, [...readFailures(email), loginClock()]);
+}
+
+function clearLoginFailures(email: string): void {
+  writeFailures(email, []);
+}
+
 function mapUser(user: AuthUser): User {
   const role = user.profile?.role === "admin" ? "admin" : "user";
   const name = user.profile?.name?.trim();
@@ -95,14 +185,20 @@ export async function loginWithPassword(input: {
   email: string;
   password: string;
 }): Promise<{ user: User }> {
+  const email = normalizeEmail(input.email);
+  const locked = lockoutError(email);
+  if (locked) throw locked;
   const { data, error } = await backend().auth.signInWithPassword({
     method: "password",
-    email: normalizeEmail(input.email),
+    email,
     password: input.password,
   });
   if (error || !data?.user) {
-    throw new Error(error && error.statusCode !== 401 ? "Authentication failed" : "Invalid email or password");
+    const invalid = !error || error.statusCode === 401;
+    if (invalid) recordLoginFailure(email);
+    throw new Error(invalid ? "Invalid email or password" : "Authentication failed");
   }
+  clearLoginFailures(email);
   return { user: mapUser(data.user) };
 }
 
@@ -170,6 +266,7 @@ export async function resetPassword(input: {
     newPassword: input.newPassword,
   });
   if (reset.error) throw new Error(RESET_REJECTED);
+  clearLoginFailures(normalizeEmail(input.email));
   return { ok: true };
 }
 
