@@ -151,6 +151,17 @@ describe("Register form", () => {
     unmount();
   });
 
+  it("does not claim the email is taken when a 409 only contains the duplicate phrase inside a longer message", async () => {
+    mount(<PasswordRegisterForm />, {
+      "POST /_api/auth/register_with_password": () => jsonResponse({ message: "conflict: email already in use by a pending invite" }, 409),
+    });
+    spyOn(console, "error");
+    fill();
+    expect(await screen.findByText(genericFailure)).toBeTruthy();
+    expect(screen.queryByText(emailTaken)).toBeNull();
+    expect(screen.queryByText(/pending invite/)).toBeNull();
+  });
+
   it("shows the fixed message when the server answers with something that is not JSON", async () => {
     mount(<PasswordRegisterForm />, {
       "POST /_api/auth/register_with_password": () => new Response("<html>Bad gateway</html>", { status: 502 }),
