@@ -1,0 +1,157 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+.ringWrap {
+  position: relative;
+  width: min(240px, 70vw);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hair {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-width: 1;
+}
+.brush {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 520;
+  stroke-dashoffset: 520;
+  animation: draw var(--animation-duration-slow) var(--ease-brush) forwards;
+  animation-duration: 900ms;
+}
+.tick {
+  stroke: var(--muted-ink);
+  stroke-width: 1;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brush {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.label {
+  font-size: 0.75rem;
+  color: var(--muted-ink);
+  letter-spacing: 0.08em;
+}
+.numeral {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  font-size: 4.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.delta {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted-ink);
+}
+.heading {
+  margin: var(--spacing-4) 0 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-ink);
+}
+.rows,
+.segments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 90px 2.5rem;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-2);
+  border-block-start: 1px solid var(--hairline);
+  border-inline-start: 3px solid transparent;
+}
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rowName {
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+}
+.rowNote {
+  font-size: 0.8125rem;
+  color: var(--muted-ink);
+}
+.bar {
+  height: 3px;
+  background: var(--paper);
+  position: relative;
+}
+.fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--ink);
+}
+.value {
+  font-family: var(--font-family-display);
+  font-weight: 700;
+  font-size: 1.375rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.weak {
+  border-inline-start-color: var(--seal);
+}
+.weak .rowName,
+.weak .value {
+  color: var(--seal);
+}
+.weak .fill {
+  background: var(--seal);
+}
+.weakTag {
+  font-style: normal;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.segments li {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--spacing-2) 0;
+  border-block-start: 1px solid var(--hairline);
+  font-size: 0.9375rem;
+}
+.muted {
+  color: var(--muted-ink);
+}
