@@ -17,6 +17,10 @@ const instruction = [
 
 type Config = { apiKey?: string };
 
+function getApiKey() {
+  return (process.env as Record<string, string | undefined>).DEEPINFRA_API_KEY;
+}
+
 async function complete<T>(
   task: string,
   input: object,
@@ -62,7 +66,7 @@ function excerpt(material: string) {
 
 export function generateStudySet(
   input: Material,
-  config: Config = { apiKey: process.env.DEEPINFRA_API_KEY },
+  config: Config = { apiKey: getApiKey() },
 ): Promise<Generated<StudySet>> {
   const hebrew = input.language === "he";
   const stub: StudySet = {
@@ -87,7 +91,7 @@ export function generateStudySet(
 export async function generateCritique(
   material: string,
   { language, motion }: Omit<CritiqueInput, "studySetId">,
-  config: Config = { apiKey: process.env.DEEPINFRA_API_KEY },
+  config: Config = { apiKey: getApiKey() },
 ): Promise<Generated<Critique>> {
   const hebrew = language === "he";
   const stub = {
