@@ -1,0 +1,48 @@
+.title,
+.section h2,
+.section h3 {
+  font-family: var(--font-family-display);
+}
+.title {
+  margin-block: 0 var(--spacing-5);
+  font-size: 1.75rem;
+}
+.section {
+  padding-block: var(--spacing-4);
+  border-block-start: 1px solid var(--hairline);
+  overflow-wrap: anywhere;
+}
+.section h2 {
+  margin-block: 0 var(--spacing-2);
+}
+.section form,
+.field {
+  display: grid;
+  gap: var(--spacing-2);
+}
+.section form {
+  gap: var(--spacing-4);
+}
+.section form button {
+  justify-self: start;
+}
+.section textarea {
+  min-block-size: 7rem;
+}
+.section p {
+  margin-block: var(--spacing-2);
+}
+.muted {
+  font-size: 0.875rem;
+  color: var(--muted-ink);
+}
+.error {
+  color: var(--seal);
+}
+.cards details {
+  padding-block: var(--spacing-2);
+  border-block-start: 1px solid var(--hairline);
+}
+.cards summary {
+  cursor: pointer;
+}

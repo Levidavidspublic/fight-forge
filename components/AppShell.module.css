@@ -46,7 +46,7 @@
   inset-block-end: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: var(--washi);
   border-block-start: 1px solid var(--charcoal);
   padding-block-end: env(safe-area-inset-bottom);

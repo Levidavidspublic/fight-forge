@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink, Link } from "react-router-dom";
-import { Swords, History, UserRound } from "lucide-react";
+import { BookOpen, Swords, History, UserRound } from "lucide-react";
 import { useI18n } from "../helpers/i18n";
 import { ForgeEmblem } from "./ForgeEmblem";
 import { LanguageToggle } from "./LanguageToggle";
@@ -10,6 +10,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { t } = useI18n();
   const tabs = [
     { to: "/", label: t.navTrain, icon: Swords, end: true },
+    { to: "/study", label: t.navStudy, icon: BookOpen, end: false },
     { to: "/history", label: t.navHistory, icon: History, end: false },
     { to: "/account", label: t.navAccount, icon: UserRound, end: false },
   ];

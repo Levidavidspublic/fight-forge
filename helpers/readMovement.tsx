@@ -39,7 +39,11 @@ function videoEvent(video: HTMLVideoElement, event: "loadeddata" | "seeked", sta
 }
 
 /** Reads a clip into 33-landmark frames. Throws Error("type" | "duration" | "decode" | "unreadable"). */
-export async function readMovement(file: Blob, progress: (percent: number) => void): Promise<Pose> {
+export async function readMovement(
+  file: Blob,
+  progress: (percent: number) => void,
+  onAspectRatio?: (aspectRatio: number) => void,
+): Promise<Pose> {
   const name = (file as File).name ?? "";
   if (!file.type.startsWith("video/") && !/\.(mp4|mov|webm|m4v|ogv)$/i.test(name)) {
     throw new Error("type");
@@ -54,6 +58,7 @@ export async function readMovement(file: Blob, progress: (percent: number) => vo
     await videoEvent(video, "loadeddata", () => {
       video.src = objectUrl;
     });
+    onAspectRatio?.(video.videoWidth / video.videoHeight);
     let duration = video.duration;
     if (!Number.isFinite(duration)) {
       // MediaRecorder webm files report Infinity until the browser seeks to the end.

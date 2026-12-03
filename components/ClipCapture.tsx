@@ -7,19 +7,22 @@ import styles from "./ClipCapture.module.css";
 type Props = {
   onClip: (clip: Blob) => void;
   disabled?: boolean;
+  mode?: "clip" | "class";
   /** The step's main action is red; a secondary step uses outline buttons. */
   primary?: boolean;
   className?: string;
 };
 
 // Records with the device camera (MediaRecorder) or takes a chosen file.
-// The clip stays in memory in this browser tab and is never uploaded.
-export const ClipCapture: React.FC<Props> = ({ onClip, disabled, primary = true, className }) => {
+// The caller receives a local Blob. This component sends no video over the network.
+export const ClipCapture: React.FC<Props> = ({ onClip, disabled, mode = "clip", primary = true, className }) => {
   const { t } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const cameraRequest = useRef(0);
+  const [opening, setOpening] = useState(false);
   const [camera, setCamera] = useState<"off" | "ready" | "recording">("off");
   const [error, setError] = useState<string | null>(null);
 
@@ -28,23 +31,46 @@ export const ClipCapture: React.FC<Props> = ({ onClip, disabled, primary = true,
     streamRef.current = null;
     setCamera("off");
   };
-  useEffect(() => stopStream, []);
+  useEffect(() => () => {
+    cameraRequest.current++;
+    const recorder = recorderRef.current;
+    if (recorder) {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      recorder.onerror = null;
+      if (recorder.state !== "inactive") recorder.stop();
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
 
   const openCamera = async () => {
     setError(null);
+    setOpening(true);
+    const request = ++cameraRequest.current;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+        audio: mode === "class",
+      });
+      if (request !== cameraRequest.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       setCamera("ready");
       requestAnimationFrame(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          void videoRef.current.play();
+          void videoRef.current.play().catch(() => undefined);
         }
       });
     } catch {
-      setError(t.errors.camera);
-      stopStream();
+      if (request === cameraRequest.current) {
+        setError(t.errors.camera);
+        stopStream();
+      }
+    } finally {
+      if (request === cameraRequest.current) setOpening(false);
     }
   };
 
@@ -54,18 +80,34 @@ export const ClipCapture: React.FC<Props> = ({ onClip, disabled, primary = true,
       setError(t.errors.camera);
       return;
     }
-    const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
-    const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data);
-    recorder.onstop = () => {
-      const clip = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+    try {
+      const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) chunks.push(event.data);
+      };
+      recorder.onstop = () => {
+        recorderRef.current = null;
+        const clip = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+        stopStream();
+        if (clip.size > 0) onClip(clip);
+        else setError(t.errors.camera);
+      };
+      recorder.onerror = () => {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        recorderRef.current = null;
+        stopStream();
+        setError(t.errors.camera);
+      };
+      recorder.start();
+      recorderRef.current = recorder;
+      setCamera("recording");
+    } catch {
+      setError(t.errors.camera);
       stopStream();
-      if (clip.size > 0) onClip(clip);
-    };
-    recorderRef.current = recorder;
-    recorder.start();
-    setCamera("recording");
+    }
   };
 
   const cancelCamera = () => {
@@ -87,23 +129,27 @@ export const ClipCapture: React.FC<Props> = ({ onClip, disabled, primary = true,
     <div className={`${styles.capture} ${className ?? ""}`}>
       {camera === "off" ? (
         <div className={styles.actions}>
-          <Button variant={primary ? "primary" : "outline"} size="lg" onClick={openCamera} disabled={disabled}>
+          <Button variant={primary ? "primary" : "outline"} size="lg" onClick={openCamera} disabled={disabled || opening}>
             <Camera aria-hidden="true" /> {t.record}
           </Button>
-          <Button variant="outline" size="lg" onClick={() => fileRef.current?.click()} disabled={disabled}>
-            <Upload aria-hidden="true" /> {t.upload}
-          </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="video/*"
-            className={styles.hiddenInput}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) onClip(file);
-            }}
-          />
+          {mode === "clip" && (
+            <>
+              <Button variant="outline" size="lg" onClick={() => fileRef.current?.click()} disabled={disabled || opening}>
+                <Upload aria-hidden="true" /> {t.upload}
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="video/*"
+                className={styles.hiddenInput}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) onClip(file);
+                }}
+              />
+            </>
+          )}
         </div>
       ) : (
         <div className={styles.camera}>
@@ -114,7 +160,10 @@ export const ClipCapture: React.FC<Props> = ({ onClip, disabled, primary = true,
                 <span className={styles.dot} aria-hidden="true" /> {t.startRec}
               </Button>
             ) : (
-              <Button variant="secondary" size="lg" onClick={() => recorderRef.current?.stop()}>
+              <Button variant="secondary" size="lg" onClick={() => {
+                const recorder = recorderRef.current;
+                if (recorder?.state === "recording") recorder.stop();
+              }}>
                 <Square aria-hidden="true" /> {t.stopRec}
               </Button>
             )}

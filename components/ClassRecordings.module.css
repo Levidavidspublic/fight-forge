@@ -1,0 +1,32 @@
+.section {
+  padding-block: var(--spacing-4);
+  border-block-start: 1px solid var(--hairline);
+}
+.section h2 {
+  margin-block: 0 var(--spacing-2);
+  font-family: var(--font-family-display);
+}
+.muted {
+  font-size: 0.875rem;
+  color: var(--muted-ink);
+}
+.error {
+  color: var(--seal);
+}
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  margin-block: var(--spacing-4);
+}
+.recordings {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-2);
+  margin-block-start: var(--spacing-4);
+}
+.video {
+  display: block;
+  inline-size: 100%;
+  margin-block-start: var(--spacing-3);
+}
